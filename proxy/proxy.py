@@ -1,0 +1,123 @@
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlparse
+import http.client
+import os
+import re
+import urllib.parse
+import json
+
+TARGET_HOST = os.environ.get("WEB_HOST", "vuln_web")
+TARGET_PORT = int(os.environ.get("WEB_PORT", "80"))
+
+# Mutable filter flags
+FILTERS = {
+    "sql": os.environ.get("FILTER_SQLI", "false").lower() == "true",
+    "xss": os.environ.get("FILTER_XSS", "false").lower() == "true"
+}
+
+def is_sql_injection(data):
+    decoded = urllib.parse.unquote_plus(data)
+    patterns = [
+        r"(?i)(\bor\b|\band\b)\s+['\"]?\d+['\"]?\s*=\s*['\"]?\d+",
+        r"(?i)['\"]\s*or\s*['\"]?.+?['\"]?\s*=\s*['\"]?.+?['\"]",
+        r"(?i)(union(\s+all)?\s+select)",
+        r"(?i)['\"]\s*--",
+        r"(?i)['\"]\s*#",
+        r"(?i)1\s*=\s*1",
+        r"(?i)\bSELECT\b.+\bFROM\b",
+    ]
+    return any(re.search(p, decoded) for p in patterns)
+
+def is_xss(data):
+    decoded = urllib.parse.unquote_plus(data).lower()
+    patterns = [
+        r"<script.*?>.*?</script>",
+        r"on\w+\s*=",
+        r"javascript:",
+        r"<.*?src\s*=\s*['\"]?javascript:",
+        r"<iframe.*?>",
+        r"<object.*?>",
+        r"<embed.*?>",
+        r"document\.cookie",
+        r"eval\(",
+        r"alert\(",
+        r"<svg.*?on\w+\s*=.*?>",
+        r"<img.*?on\w+\s*=.*?>"
+    ]
+    return any(re.search(p, decoded) for p in patterns)
+
+class ProxyHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/config":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(FILTERS).encode())
+            return
+
+        self.forward_request("GET")
+
+    def do_POST(self):
+        if self.path == "/config":
+            content_length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(content_length).decode()
+            try:
+                updates = json.loads(body)
+                FILTERS["sql"] = bool(updates.get("sql", FILTERS["sql"]))
+                FILTERS["xss"] = bool(updates.get("xss", FILTERS["xss"]))
+                print(f"[~] Updated filters: {FILTERS}")
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"Filters updated.")
+            except Exception as e:
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(f"Error: {str(e)}".encode())
+            return
+
+        # if not /config, handle normally
+        content_length = int(self.headers.get("Content-Length", 0))
+        post_data = self.rfile.read(content_length).decode()
+
+        if FILTERS["sql"] and is_sql_injection(post_data):
+            print("[🚫 BLOCKED] SQL Injection detected!")
+            print(f"    Path: {self.path}")
+            print(f"    Payload: {post_data}")
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b"Blocked by proxy (SQLi)")
+            return
+
+        if FILTERS["xss"] and is_xss(post_data):
+            print("[🚫 BLOCKED] XSS attempt detected!")
+            print(f"    Path: {self.path}")
+            print(f"    Payload: {post_data}")
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b"Blocked by proxy (XSS)")
+            return
+
+        print(f"[>] POST to {self.path} with payload: {post_data}")
+        self.forward_request("POST", post_data)
+
+    def forward_request(self, method, body=None):   # <== MUST be indented under the class
+        conn = http.client.HTTPConnection(TARGET_HOST, TARGET_PORT)
+        headers = {key: self.headers[key] for key in self.headers if key.lower() != "host"}
+
+        if method == "GET":
+            conn.request("GET", self.path, headers=headers)
+        elif method == "POST":
+            conn.request("POST", self.path, body=body, headers=headers)
+
+        response = conn.getresponse()
+        self.send_response(response.status)
+        for key, value in response.getheaders():
+            self.send_header(key, value)
+        self.end_headers()
+        self.wfile.write(response.read())
+        
+if __name__ == "__main__":
+    print("[*] Proxy running on port 80...")
+    print(f"    Initial filters: {FILTERS}")
+    server = HTTPServer(("", 80), ProxyHandler)
+    server.serve_forever()

@@ -1,0 +1,1 @@
+nano ~/.docker/config.json
