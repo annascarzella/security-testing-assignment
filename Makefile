@@ -2,7 +2,7 @@
 build:
 	docker compose build
 
-# Starts vuln_web + proxy only
+# Starts vuln_web + proxy 
 up:
 	docker compose up --build vuln_web proxy
 
@@ -10,7 +10,7 @@ up:
 interactive-attack:
 	docker compose run --rm --service-ports attacker
 
-# Stop everything and remove volumes, and clean notes
+# Stop everything, remove volumes and clean notes
 down:
 	rm -f vuln_web/pages/notes/*.txt || true
 	docker compose down -v
@@ -25,13 +25,13 @@ restart:
 check-config:
 	curl http://localhost:8888/config || echo "Proxy not running?"
 
-# Disable both filters at runtime
+# Disable filters at runtime
 disable-filters:
 	curl -X POST http://localhost:8888/config \
 		-H "Content-Type: application/json" \
 		-d '{"sql": false, "xss": false, "path": false}'
 
-# Enable both filters at runtime
+# Enable filters at runtime
 enable-filters:
 	curl -X POST http://localhost:8888/config \
 		-H "Content-Type: application/json" \

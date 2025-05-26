@@ -50,13 +50,13 @@ $notes = $stmt->fetchAll();
     <h1>Welcome, <?php echo htmlspecialchars($username); ?>!</h1>
 
     <?php if ($username !== 'admin'): ?>
-      <p><a href="report.php">🐞 Report a Bug</a></p>
+      <p><a href="report.php">Report a bug</a></p>
     <?php else: ?>
-      <p><a href="admin.php">🔐 View Bug Reports</a></p>
+      <p><a href="admin.php">🔐 View bug reports</a></p>
     <?php endif; ?>
 
     <div class="notes-section">
-      <h2>Your Notes</h2>
+      <h2>Your notes</h2>
       <?php foreach ($notes as $row): ?>
         <div class="note-preview">
             <a href="note.php?note=<?php echo urlencode($row['filename']); ?>">
@@ -75,13 +75,13 @@ $notes = $stmt->fetchAll();
       <?php endforeach; ?>
     </div>
 
-    <h2>Add a Note</h2>
+    <h2>Add a note</h2>
     <form method="POST">
       <textarea name="note" rows="4" style="width:100%; padding:10px; border-radius:10px;"></textarea>
-      <input type="submit" value="Save Note" style="margin-top: 10px;">
+      <input type="submit" value="Save note" style="margin-top: 10px;">
     </form>
     <p style="text-align:right;">
-      <a href="logout.php" style="color: red; font-weight: bold;">🚪 Logout</a>
+      <a href="logout.php" style="color: red; font-weight: bold;">Logout</a>
     </p>
   </div>
 </body>

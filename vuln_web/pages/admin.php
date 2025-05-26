@@ -19,7 +19,7 @@ $reports = $conn->query("SELECT reporter, content FROM bug_reports ORDER BY id D
 <body>
   <div class="login-container">
     <p style="text-align:right;">
-      <a href="logout.php" style="color: red; font-weight: bold;">🚪 Logout</a>
+      <a href="logout.php" style="color: red; font-weight: bold;">Logout</a>
     </p>
     <h1>Bug Reports</h1>
     <?php foreach ($reports as $r): ?>

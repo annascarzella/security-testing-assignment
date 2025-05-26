@@ -50,11 +50,11 @@ if ($row) {
 </head>
 <body>
   <div class="login-container">
-    <h1>Your Note</h1>
+    <h1>Your note</h1>
     <p class="message" style="white-space: pre-wrap;"><?php echo htmlspecialchars($content); ?></p>
     <a href="home.php">← Back to all notes</a>
     <p style="text-align:right;">
-      <a href="logout.php" style="color: red; font-weight: bold;">🚪 Logout</a>
+      <a href="logout.php" style="color: red; font-weight: bold;">Logout</a>
     </p>
   </div>
 </body>

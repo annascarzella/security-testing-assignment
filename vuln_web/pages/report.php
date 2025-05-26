@@ -57,7 +57,7 @@ $reports = $stmt->fetchAll() ?: [];
       <div class="message"><?php echo $r['content']; ?></div>
     <?php endforeach; ?>
     <p style="text-align:right;">
-      <a href="logout.php" style="color: red; font-weight: bold;">🚪 Logout</a>
+      <a href="logout.php" style="color: red; font-weight: bold;">Logout</a>
     </p>
   </div>
 </body>
