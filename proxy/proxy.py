@@ -12,7 +12,8 @@ TARGET_PORT = int(os.environ.get("WEB_PORT", "80"))
 # Mutable filter flags
 FILTERS = {
     "sql": os.environ.get("FILTER_SQLI", "false").lower() == "true",
-    "xss": os.environ.get("FILTER_XSS", "false").lower() == "true"
+    "xss": os.environ.get("FILTER_XSS", "false").lower() == "true",
+    "path": os.environ.get("FILTER_PATH", "false").lower() == "true"
 }
 
 def is_sql_injection(data):
@@ -46,6 +47,10 @@ def is_xss(data):
     ]
     return any(re.search(p, decoded) for p in patterns)
 
+def is_path_traversal(s):
+    decoded = urllib.parse.unquote_plus(s)
+    return "../" in decoded or "..\\" in decoded
+
 class ProxyHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/config":
@@ -53,6 +58,14 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(json.dumps(FILTERS).encode())
+            return
+
+        if FILTERS["path"] and is_path_traversal(self.path):
+            print("[🚫 BLOCKED] Path Traversal detected!")
+            print(f"    Path: {self.path}")
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b"Blocked by proxy (Path Traversal)")
             return
 
         self.forward_request("GET")
@@ -65,6 +78,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 updates = json.loads(body)
                 FILTERS["sql"] = bool(updates.get("sql", FILTERS["sql"]))
                 FILTERS["xss"] = bool(updates.get("xss", FILTERS["xss"]))
+                FILTERS["path"] = bool(updates.get("path", FILTERS["path"]))
                 print(f"[~] Updated filters: {FILTERS}")
                 self.send_response(200)
                 self.end_headers()
@@ -75,7 +89,6 @@ class ProxyHandler(BaseHTTPRequestHandler):
                 self.wfile.write(f"Error: {str(e)}".encode())
             return
 
-        # if not /config, handle normally
         content_length = int(self.headers.get("Content-Length", 0))
         post_data = self.rfile.read(content_length).decode()
 
@@ -97,10 +110,19 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.wfile.write(b"Blocked by proxy (XSS)")
             return
 
+        if FILTERS["path"] and is_path_traversal(post_data):
+            print("[🚫 BLOCKED] Path Traversal detected!")
+            print(f"    Path: {self.path}")
+            print(f"    Payload: {post_data}")
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b"Blocked by proxy (Path Traversal)")
+            return
+
         print(f"[>] POST to {self.path} with payload: {post_data}")
         self.forward_request("POST", post_data)
 
-    def forward_request(self, method, body=None):   # <== MUST be indented under the class
+    def forward_request(self, method, body=None):
         conn = http.client.HTTPConnection(TARGET_HOST, TARGET_PORT)
         headers = {key: self.headers[key] for key in self.headers if key.lower() != "host"}
 
@@ -115,7 +137,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(response.read())
-        
+
 if __name__ == "__main__":
     print("[*] Proxy running on port 80...")
     print(f"    Initial filters: {FILTERS}")

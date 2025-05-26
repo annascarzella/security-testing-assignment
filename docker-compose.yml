@@ -17,6 +17,7 @@ services:
       - WEB_PORT=80
       - FILTER_SQLI=true
       - FILTER_XSS=true
+      - FILTER_PATH=true
     volumes:
       - ./proxy/:/app
 

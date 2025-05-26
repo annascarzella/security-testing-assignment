@@ -3,14 +3,14 @@ session_start();
 $conn = new PDO("sqlite:/tmp/users.db");
 
 if (!isset($_SESSION['username']) && isset($_COOKIE['quicknotes_auth'])) {
-  $token = $_COOKIE['quicknotes_auth'];
-  $stmt = $conn->query("SELECT username FROM sessions WHERE token = '$token'");
-  $row = $stmt->fetch();
-  if ($row) {
-      $_SESSION['username'] = $row['username'];
-  }
+    $token = $_COOKIE['quicknotes_auth'];
+    $stmt = $conn->prepare("SELECT username FROM sessions WHERE token = ?");
+    $stmt->execute([$token]);
+    $row = $stmt->fetch();
+    if ($row) {
+        $_SESSION['username'] = $row['username'];
+    }
 }
-
 
 if (!isset($_SESSION['username'])) {
     header("Location: index.php");
@@ -19,12 +19,22 @@ if (!isset($_SESSION['username'])) {
 
 $username = $_SESSION['username'];
 
+// Create note if submitted
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['note'])) {
-    $note = $_POST['note'];
-    $conn->exec("INSERT INTO notes (user, content) VALUES ('$username', '$note')");
+    $noteContent = $_POST['note'];
+    $noteFile = uniqid() . ".txt";
+
+    // Save content into notes folder
+    file_put_contents("notes/$noteFile", $noteContent);
+
+    // Save mapping in DB
+    $stmt = $conn->prepare("INSERT INTO notes (owner, filename) VALUES (?, ?)");
+    $stmt->execute([$username, $noteFile]);
 }
 
-$stmt = $conn->query("SELECT id, content FROM notes WHERE user = '$username'");
+// Retrieve notes for user
+$stmt = $conn->prepare("SELECT id, filename FROM notes WHERE owner = ?");
+$stmt->execute([$username]);
 $notes = $stmt->fetchAll();
 ?>
 
@@ -49,8 +59,17 @@ $notes = $stmt->fetchAll();
       <h2>Your Notes</h2>
       <?php foreach ($notes as $row): ?>
         <div class="note-preview">
-          <a href="note.php?id=<?php echo $row['id']; ?>">
-            <?php echo htmlspecialchars(substr($row['content'], 0, 60)) . '...'; ?>
+            <a href="note.php?note=<?php echo urlencode($row['filename']); ?>">
+            <?php
+              $filename = $row['filename'];
+              $path = "notes/$filename";
+              if (file_exists($path)) {
+                  $content = file_get_contents($path);
+                  echo htmlspecialchars(substr($content, 0, 60)) . '...';
+              } else {
+                  echo "<i>Note file missing</i>";
+              }
+            ?>
           </a>
         </div>
       <?php endforeach; ?>

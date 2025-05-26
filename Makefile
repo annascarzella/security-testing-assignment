@@ -10,9 +10,11 @@ up:
 interactive-attack:
 	docker compose run --rm --service-ports attacker
 
-# Stop everything and remove volumes
+# Stop everything and remove volumes, and clean notes
 down:
+	rm -f vuln_web/pages/notes/*.txt || true
 	docker compose down -v
+
 
 # Restart everything cleanly
 restart:
@@ -27,12 +29,12 @@ check-config:
 disable-filters:
 	curl -X POST http://localhost:8888/config \
 		-H "Content-Type: application/json" \
-		-d '{"sql": false, "xss": false}'
+		-d '{"sql": false, "xss": false, "path": false}'
 
 # Enable both filters at runtime
 enable-filters:
 	curl -X POST http://localhost:8888/config \
 		-H "Content-Type: application/json" \
-		-d '{"sql": true, "xss": true}'
+		-d '{"sql": true, "xss": true, "path": true}'
 
 

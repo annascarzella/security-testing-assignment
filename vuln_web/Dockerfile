@@ -10,7 +10,7 @@ INSERT INTO users VALUES ('admin', 'admin'); \
 INSERT INTO users VALUES ('guest', 'guest'); \
 INSERT INTO users VALUES ('alice', 'wonderland'); \
 INSERT INTO users VALUES ('bob', 'builder'); \
-CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, content TEXT); \
+CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, filename TEXT); \
 CREATE TABLE bug_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, reporter TEXT, content TEXT); \
 CREATE TABLE sessions (token TEXT PRIMARY KEY, username TEXT);"
 
