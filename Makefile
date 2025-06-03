@@ -6,9 +6,14 @@ build:
 up:
 	docker compose up --build vuln_web proxy
 
-# Starts attacker with prompt
+# Starts interactive attack
 interactive-attack:
 	docker compose run --rm --service-ports attacker
+
+# Starts automatic attack 
+attack:
+	docker compose run --rm --service-ports attacker python3 attacker.py --auto
+
 
 # Stop everything, remove volumes and clean notes
 down:

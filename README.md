@@ -41,7 +41,8 @@ TODO ADD OTHER EXAMPLES
 | Command                   | Description                                           |
 |---------------------------|-------------------------------------------------------|
 | `make up`                 | Builds and starts `vuln_web` and `proxy`              |
-| `make interactive-attack`| Starts the attacker container with interactive CLI     |
+| `make interactive-attack` | Starts the attacker container with interactive CLI    |
+| `make attack`             | Starts the attack                                     |
 | `make down`               | Stops all containers and deletes volumes + notes      |
 | `make restart`            | Restarts everything from a clean state                |
 | `make enable-filters`     | Enables SQLi, XSS, and path traversal filters         |
