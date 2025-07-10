@@ -1,3 +1,3 @@
 FROM python:3.11-slim
 WORKDIR /app
-CMD ["python", "proxy.py"]
+CMD ["python", "-u", "proxy.py"]

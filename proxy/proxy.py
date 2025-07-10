@@ -67,9 +67,25 @@ def is_xss(data):
     ]
     return any(re.search(p, decoded) for p in patterns)
 
-def is_path_traversal(s):
-    decoded = urllib.parse.unquote_plus(s)
-    return "../" in decoded or "..\\" in decoded
+def is_path_traversal(data):
+    decoded = data
+    for _ in range(3):  # decode multiple times
+        decoded = urllib.parse.unquote_plus(decoded)
+
+    decoded = decoded.replace('\\', '/').lower()
+
+    traversal_patterns = [
+        r"\.\./",          # ../
+        r"\.\.\\",         # ..\
+        r"\.\.%00",        # null byte
+        r"\.\.%2f",        # ..%2f
+        r"\.\.%5c",        # ..\ (encoded)
+        r"\.\.\.+/",       # ....//
+        r"%c0%ae",         # overlong UTF-8 encoding
+    ]
+
+    return any(re.search(p, decoded) for p in traversal_patterns)
+
 
 class ProxyHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -85,7 +101,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
             print(f"    Path: {self.path}")
             self.send_response(403)
             self.end_headers()
-            self.wfile.write(b"Blocked by proxy (Path Traversal)")
+            # self.wfile.write(b"Blocked by proxy (Path Traversal)")
+            self.wfile.write(b"Internal server error")
             return
 
         self.forward_request("GET")
@@ -118,7 +135,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
             print(f"    Payload: {post_data}")
             self.send_response(403)
             self.end_headers()
-            self.wfile.write(b"Blocked by proxy (SQLi)")
+            # self.wfile.write(b"Blocked by proxy (SQLi)")
+            self.wfile.write(b"Internal server error")
             return
 
         if FILTERS["xss"] and is_xss(post_data):
@@ -127,7 +145,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
             print(f"    Payload: {post_data}")
             self.send_response(403)
             self.end_headers()
-            self.wfile.write(b"Blocked by proxy (XSS)")
+            # self.wfile.write(b"Blocked by proxy (XSS)")
+            self.wfile.write(b"Internal server error")
             return
 
         if FILTERS["path"] and is_path_traversal(post_data):
@@ -136,7 +155,8 @@ class ProxyHandler(BaseHTTPRequestHandler):
             print(f"    Payload: {post_data}")
             self.send_response(403)
             self.end_headers()
-            self.wfile.write(b"Blocked by proxy (Path Traversal)")
+            # self.wfile.write(b"Blocked by proxy (Path Traversal)")
+            self.wfile.write(b"Internal server error")
             return
 
         print(f"[>] POST to {self.path} with payload: {post_data}")
