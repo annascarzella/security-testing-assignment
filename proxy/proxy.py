@@ -26,10 +26,10 @@ def is_sql_injection(data):
         r"(?i)['\"]\s*#",
         r"(?i)1\s*=\s*1",
         r"(?i)\bSELECT\b.+\bFROM\b",
-        r"(?i)\bselect\b\s*@@\w+",                       # Matches SELECT @@version etc.
-        r"(?i)\bconvert\s*\(",                           # Matches CONVERT(
-        r"(?i)\bcast\s*\(",                              # Matches CAST(
-        r"(?i)\bsleep\s*\(",                             # Time-based attacks
+        r"(?i)\bselect\b\s*@@\w+",                    # Matches SELECT @@version etc.
+        r"(?i)\bconvert\s*\(",                        # Matches CONVERT(
+        r"(?i)\bcast\s*\(",                           # Matches CAST(
+        r"(?i)\bsleep\s*\(",                          # Time-based attacks
         r"(?i)\bbenchmark\s*\(",
         r"(?i)\bwaitfor\b\s+delay\b",
         r"(?i)\bselect\b\s+@@\w+",                    # SELECT @@version
@@ -88,7 +88,10 @@ def is_path_traversal(data):
 
 
 class ProxyHandler(BaseHTTPRequestHandler):
+
+    # handle HTTP GET requests
     def do_GET(self):
+        # if the request is for the config endpoint, return the current filter settings
         if self.path == "/config":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -96,9 +99,16 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(FILTERS).encode())
             return
 
+        # if path filtering is enabled, check for path traversal
         if FILTERS["path"] and is_path_traversal(self.path):
+            client_ip = self.client_address[0]
+            user_agent = self.headers.get("User-Agent", "Unknown")
+            host = self.headers.get("Host", "Unknown")
             print("[🚫 BLOCKED] Path Traversal detected!")
-            print(f"    Path: {self.path}")
+            print(f"    Client IP : {client_ip}")
+            print(f"    Host      : {host}")
+            print(f"    User-Agent: {user_agent}")
+            print(f"    Path      : {self.path}")
             self.send_response(403)
             self.end_headers()
             # self.wfile.write(b"Blocked by proxy (Path Traversal)")
@@ -107,7 +117,9 @@ class ProxyHandler(BaseHTTPRequestHandler):
 
         self.forward_request("GET")
 
+    # handle HTTP POST requests
     def do_POST(self):
+        # if the request is for the config endpoint, update the filter settings
         if self.path == "/config":
             content_length = int(self.headers.get("Content-Length", 0))
             body = self.rfile.read(content_length).decode()
@@ -129,8 +141,16 @@ class ProxyHandler(BaseHTTPRequestHandler):
         content_length = int(self.headers.get("Content-Length", 0))
         post_data = self.rfile.read(content_length).decode()
 
+        # if SQL injection filtering is enabled, check for SQLi patterns
         if FILTERS["sql"] and is_sql_injection(post_data):
+            client_ip = self.client_address[0]
+            user_agent = self.headers.get("User-Agent", "Unknown")
+            host = self.headers.get("Host", "Unknown")
             print("[🚫 BLOCKED] SQL Injection detected!")
+            print(f"    Client IP : {client_ip}")
+            print(f"    Host      : {host}")
+            print(f"    User-Agent: {user_agent}")
+            print(f"    Path      : {self.path}")
             print(f"    Path: {self.path}")
             print(f"    Payload: {post_data}")
             self.send_response(403)
@@ -139,8 +159,16 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.wfile.write(b"Internal server error")
             return
 
+        # if XSS filtering is enabled, check for XSS patterns
         if FILTERS["xss"] and is_xss(post_data):
+            client_ip = self.client_address[0]
+            user_agent = self.headers.get("User-Agent", "Unknown")
+            host = self.headers.get("Host", "Unknown")
             print("[🚫 BLOCKED] XSS attempt detected!")
+            print(f"    Client IP : {client_ip}")
+            print(f"    Host      : {host}")
+            print(f"    User-Agent: {user_agent}")
+            print(f"    Path      : {self.path}")
             print(f"    Path: {self.path}")
             print(f"    Payload: {post_data}")
             self.send_response(403)
@@ -149,8 +177,16 @@ class ProxyHandler(BaseHTTPRequestHandler):
             self.wfile.write(b"Internal server error")
             return
 
+        # if path traversal filtering is enabled, check for path traversal patterns
         if FILTERS["path"] and is_path_traversal(post_data):
+            client_ip = self.client_address[0]
+            user_agent = self.headers.get("User-Agent", "Unknown")
+            host = self.headers.get("Host", "Unknown")
             print("[🚫 BLOCKED] Path Traversal detected!")
+            print(f"    Client IP : {client_ip}")
+            print(f"    Host      : {host}")
+            print(f"    User-Agent: {user_agent}")
+            print(f"    Path      : {self.path}")
             print(f"    Path: {self.path}")
             print(f"    Payload: {post_data}")
             self.send_response(403)
@@ -162,6 +198,7 @@ class ProxyHandler(BaseHTTPRequestHandler):
         print(f"[>] POST to {self.path} with payload: {post_data}")
         self.forward_request("POST", post_data)
 
+    
     def forward_request(self, method, body=None):
         conn = http.client.HTTPConnection(TARGET_HOST, TARGET_PORT)
         headers = {key: self.headers[key] for key in self.headers if key.lower() != "host"}
