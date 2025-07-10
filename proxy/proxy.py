@@ -26,7 +26,27 @@ def is_sql_injection(data):
         r"(?i)['\"]\s*#",
         r"(?i)1\s*=\s*1",
         r"(?i)\bSELECT\b.+\bFROM\b",
+        r"(?i)\bselect\b\s*@@\w+",                       # Matches SELECT @@version etc.
+        r"(?i)\bconvert\s*\(",                           # Matches CONVERT(
+        r"(?i)\bcast\s*\(",                              # Matches CAST(
+        r"(?i)\bsleep\s*\(",                             # Time-based attacks
+        r"(?i)\bbenchmark\s*\(",
+        r"(?i)\bwaitfor\b\s+delay\b",
+        r"(?i)\bselect\b\s+@@\w+",                    # SELECT @@version
+        r"(?i)\bextractvalue\s*\(",                   # extractvalue(
+        r"(?i)\bupdatexml\s*\(",                      # updatexml(
+        r"(?i)\bconcat\s*\(",                         # concat(
+        r"(?i)\buser\s*\(\)",                         # user()
+        r"(?i)\bascii\s*\(",                          # ascii(
+        r"(?i)\bsubstring\s*\(",                      # substring(
+        r"(?i)\bsleep\s*\(",                          # MySQL sleep
+        r"(?i)\bpg_sleep\s*\(",                       # PostgreSQL sleep
+        r"(?i)\bbenchmark\s*\(",                      # MySQL benchmark()
+        r"(?i)\bwaitfor\b\s+delay",                   # MSSQL waitfor delay
+        r"(?i)\bselect\b\s+\(",                       # nested SELECT(
+        r"(?i)\b@@version\b",                         # direct version fingerprinting
     ]
+
     return any(re.search(p, decoded) for p in patterns)
 
 def is_xss(data):

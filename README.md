@@ -63,6 +63,10 @@ The project includes three Docker containers:
 1. Open a terminal: build and start the vulnerable web and the proxy with "make up"
 2. Make the attacks from the web app. 
 
+- with curl
+sql injection url-encoded: curl -X POST http://localhost:8888/login -d "username=admin&password=%27%20OR%201%3D1--"
+
+
 Note: in any of these cases, for the XSS attack to succeed, the admin needs to login in the web app and visit the page "report". 
 To do so, you can log in in the web app with the credentials username = "admin", password = "admin" and then click on "View bug reports".
 
