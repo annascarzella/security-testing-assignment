@@ -9,8 +9,6 @@ import json
 TARGET_HOST = os.environ.get("WEB_HOST", "vuln_web")
 TARGET_PORT = int(os.environ.get("WEB_PORT", "80"))
 
-# todo check if we need to add other filters to fix these vulnerabilities.
-
 # Mutable filter flags
 FILTERS = {
     "sql": os.environ.get("FILTER_SQLI", "false").lower() == "true",
